@@ -76,6 +76,14 @@ describe('CouchDB2 connector', function() {
       age: {
         type: Number,
       },
+    }, {
+      indexes: {
+        'id_index': {
+          keys: {
+            _id: -1,
+          },
+        },
+      },
     });
 
     db.automigrate(done);
@@ -246,22 +254,18 @@ describe('CouchDB2 connector', function() {
           order: 'address.state DESC'},
         function(err, customers) {
           should.exist(err);
-          err.message.should.match(/no_usable_index,missing_sort_index/);
+          err.message.should.match(/No index exists for this sort/);
           done();
         });
       });
-      it('returns result when sorting type provided - ' +
+      // CouchDB 3 sorts with the index on the sort field, and that index leaves
+      // out documents that don't have the field.
+      it('leaves out instances without the sort field - ' +
         'missing first level property', function(done) {
-        // Similar test case exist in juggler, but since it takes time to
-        // recover them, I temporarily add it here
         CustomerSimple.find({where: {'address.state': 'CA'},
           order: 'missingProperty'}, function(err, customers) {
           if (err) return done(err);
-          customers.length.should.be.equal(2);
-          const expected1 = ['San Mateo', 'San Jose'];
-          const expected2 = ['San Jose', 'San Mateo'];
-          const actual = customers.map(function(c) { return c.address.city; });
-          should(actual).be.oneOf(expected1, expected2);
+          customers.should.be.empty();
           done();
         });
       });

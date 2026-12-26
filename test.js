@@ -32,7 +32,7 @@ const CONNECT_DELAY = ms('5s');
 let containerToDelete = null;
 
 async.waterfall([
-  dockerStart('klaemo/couchdb:2.0.0'),
+  dockerStart('couchdb:3.5'),
   sleep(ms('2s')),
   setCouchDBEnv,
   waitFor('/_all_dbs'),
