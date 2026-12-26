@@ -33,11 +33,16 @@ jobs:
         run: npm ci
       - name: Setup CouchDB
         uses: cobot/couchdb-action@v5.0.1
+        with:
+          couchdb-version: '3.5'
+      - name: Create Test Database
+        run: curl -fsS -X PUT http://admin:admin@localhost:5984/test-db
       - name: Run Tests
         env:
-          COUCHDB_URL: 'http://localhost'
+          COUCHDB_URL: 'http://admin:admin@localhost:5984'
           COUCHDB_USERNAME: admin
           COUCHDB_PASSWORD: admin
+          COUCHDB_DATABASE: test-db
         run: npm test
 
   code-lint:
