@@ -403,6 +403,98 @@ describe('CouchDB2 connector', function() {
           });
       });
 
+    describe('document ids sent to the driver', function() {
+      let connector, docs, originals, ids;
+
+      // Some drivers, such as @cloudant/cloudant, only accept string ids.
+      beforeEach(function() {
+        connector = SimpleEmployee.getDataSource().connector;
+        docs = connector.selectModel('SimpleEmployee').db;
+        originals = {get: docs.get, head: docs.head};
+        ids = [];
+        ['get', 'head'].forEach(function(name) {
+          docs[name] = function(id, ...args) {
+            ids.push(id);
+            return originals[name].call(docs, id, ...args);
+          };
+        });
+      });
+
+      afterEach(function() {
+        Object.assign(docs, originals);
+      });
+
+      function checkIds() {
+        ids.should.not.be.empty();
+        ids.forEach(function(id) {
+          id.should.equal(String(data[0].id));
+        });
+      }
+
+      it('are strings in findById', function(done) {
+        connector.findById('SimpleEmployee', data[0].id, {},
+          function(err, result) {
+            should.not.exist(err);
+            result.id.should.equal(data[0].id);
+            checkIds();
+            done();
+          });
+      });
+
+      it('are strings in getCurrentRevision', function(done) {
+        connector.getCurrentRevision('SimpleEmployee', data[0].id,
+          function(err, currentRev) {
+            should.not.exist(err);
+            should.exist(currentRev);
+            checkIds();
+            done();
+          });
+      });
+
+      it('are strings in updateAttributes', function(done) {
+        data[0].age = 46;
+        connector.updateAttributes('SimpleEmployee', data[0].id,
+          {age: data[0].age}, {}, function(err, result) {
+            should.not.exist(err);
+            result.age.should.equal(data[0].age);
+            checkIds();
+            done();
+          });
+      });
+
+      ['save', 'replaceOrCreate'].forEach(function(method) {
+        it(`are strings in ${method}`, function(done) {
+          connector.getCurrentRevision('SimpleEmployee', data[0].id,
+            function(err, currentRev) {
+              should.not.exist(err);
+              const newData = Object.assign({_rev: currentRev}, data[0]);
+              connector[method]('SimpleEmployee', newData, {},
+                function(err, result) {
+                  should.not.exist(err);
+                  result.name.should.equal(data[0].name);
+                  checkIds();
+                  done();
+                });
+            });
+        });
+      });
+
+      it('are strings in replaceById', function(done) {
+        connector.getCurrentRevision('SimpleEmployee', data[0].id,
+          function(err, currentRev) {
+            should.not.exist(err);
+            const newData = Object.assign({_rev: currentRev}, data[0]);
+            connector.replaceById('SimpleEmployee', data[0].id, newData, {},
+              function(err, result) {
+                should.not.exist(err);
+                result.name.should.equal(data[0].name);
+                checkIds();
+                done();
+              });
+          });
+      });
+    });
+
     it('destroy instances with numerical id (destroyById)', function(done) {
       SimpleEmployee.destroyById(data[1].id, function(err, result) {
         should.not.exist(err);
